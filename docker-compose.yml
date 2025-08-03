@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Gateway Service
+  financial-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=INFO
+      - GATEWAY_HOST=0.0.0.0
+      - GATEWAY_PORT=8000
+
+    depends_on:
+      - equity-service
+      # - economy-service
+      # - derivatives-service
+      # - crypto-service
+      # - commodity-service
+      # - fixedincome-service
+      # - etf-service
+      # - market-service
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; r = httpx.get('http://localhost:8000/health'); exit(0 if r.status_code == 200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - ./config:/app/config
+
+  # Core Financial Services
+  equity-service:
+    build:
+      context: ./services/equity
+      dockerfile: Dockerfile
+    environment:
+      - OPENBB_API_KEYS=${OPENBB_API_KEYS}
+      - FMP_API_KEY=${FMP_API_KEY}
+      - POLYGON_API_KEY=${POLYGON_API_KEY}
+      - INTRINIO_API_KEY=${INTRINIO_API_KEY}
+      - SERVICE_NAME=equity-service
+      - SERVICE_PORT=8001
